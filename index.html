@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Electricity Insight – Smart Household Energy Tool</title>
+<script src="https://www.gstatic.com/charts/loader.js"></script>
+
+<style>
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #f3f6fb;
+  margin: 0;
+}
+
+header {
+  background: #111827;
+  color: white;
+  padding: 18px;
+  text-align: center;
+  font-size: 22px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 25px;
+}
+
+.card {
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+h2 {
+  margin-top: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 15px;
+}
+
+label {
+  font-weight: 500;
+}
+
+input {
+  width: 100%;
+  padding: 8px;
+  margin-top: 4px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 14px 20px;
+  font-size: 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1e40af;
+}
+
+.results {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.box {
+  background: #f1f5f9;
+  padding: 16px;
+  border-radius: 10px;
+  min-width: 220px;
+  flex: 1;
+}
+
+.big {
+  font-size: 22px;
+  font-weight: bold;
+  color: #2563eb;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+  text-align: center;
+}
+
+footer {
+  text-align: center;
+  padding: 14px;
+  color: #555;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  Electricity Insight – Smart Household Energy Analyzer
+</header>
+
+<div class="container">
+
+  <!-- INPUT -->
+  <div class="card">
+    <h2>Household Appliance Details</h2>
+
+    <div class="grid">
+
+      <div><label>Fans</label><input id="fanCount" type="number" value="2"><label>Hours/day</label><input id="fanHours" type="number" value="8"></div>
+      <div><label>Lights</label><input id="lightCount" type="number" value="5"><label>Hours/day</label><input id="lightHours" type="number" value="6"></div>
+      <div><label>TV</label><input id="tvCount" type="number" value="1"><label>Hours/day</label><input id="tvHours" type="number" value="3"></div>
+      <div><label>AC</label><input id="acCount" type="number" value="1"><label>Hours/day</label><input id="acHours" type="number" value="4"></div>
+      <div><label>Refrigerator</label><input id="fridgeCount" type="number" value="1"><label>Hours/day</label><input id="fridgeHours" type="number" value="24"></div>
+      <div><label>Washing Machine</label><input id="wmCount" type="number" value="1"><label>Hours/day</label><input id="wmHours" type="number" value="1"></div>
+      <div><label>Geyser</label><input id="geyserCount" type="number" value="1"><label>Hours/day</label><input id="geyserHours" type="number" value="1"></div>
+      <div><label>Heater</label><input id="heaterCount" type="number" value="0"><label>Hours/day</label><input id="heaterHours" type="number" value="0"></div>
+      <div><label>Inverter</label><input id="invCount" type="number" value="1"><label>Hours/day</label><input id="invHours" type="number" value="2"></div>
+
+    </div>
+
+    <label>Electricity Rate (₹ per unit)</label>
+    <input id="rate" type="number" value="7">
+
+    <br><br>
+    <button onclick="calculate()">Calculate & Save</button>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="card">
+    <h2>Results & Insights</h2>
+
+    <div class="results">
+      <div class="box">
+        <p>Total Units</p>
+        <div class="big" id="units">0</div>
+      </div>
+
+      <div class="box">
+        <p>Estimated Bill</p>
+        <div class="big">₹ <span id="bill">0</span></div>
+      </div>
+
+      <div class="box">
+        <p>Potential Monthly Saving</p>
+        <div class="big">₹ <span id="saving">0</span></div>
+      </div>
+    </div>
+
+    <p id="insight"></p>
+  </div>
+
+  <div class="card">
+    <h2>Energy Consumption Distribution</h2>
+    <div id="chart" style="height:420px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>Saved History (Local Storage)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Total Units</th>
+          <th>Estimated Bill (₹)</th>
+        </tr>
+      </thead>
+      <tbody id="history"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>
+  MVP Prototype • Data saved locally • Designed for Hackathon
+</footer>
+
+<script>
+google.charts.load("current", { packages: ["corechart"] });
+
+function unit(count, hours, watt) {
+  return (count * hours * watt * 30) / 1000;
+}
+
+function calculate() {
+
+  const appliances = [
+    ["Fan", unit(fanCount.value, fanHours.value, 75)],
+    ["Light", unit(lightCount.value, lightHours.value, 15)],
+    ["TV", unit(tvCount.value, tvHours.value, 120)],
+    ["AC", unit(acCount.value, acHours.value, 1500)],
+    ["Refrigerator", unit(fridgeCount.value, fridgeHours.value, 150)],
+    ["Washing Machine", unit(wmCount.value, wmHours.value, 500)],
+    ["Geyser", unit(geyserCount.value, geyserHours.value, 2000)],
+    ["Heater", unit(heaterCount.value, heaterHours.value, 2000)],
+    ["Inverter", unit(invCount.value, invHours.value, 300)]
+  ];
+
+  let total = 0;
+  appliances.forEach(a => total += a[1]);
+
+  const rate = Number(document.getElementById("rate").value);
+  const bill = total * rate;
+
+  document.getElementById("units").innerText = total.toFixed(2);
+  document.getElementById("bill").innerText = bill.toFixed(2);
+
+  const maxItem = appliances.reduce((a,b)=>a[1]>b[1]?a:b);
+  document.getElementById("insight").innerText =
+    maxItem[0] + " contributes the most to your electricity usage.";
+
+  // Savings logic (10% optimized reduction)
+  const saving = bill * 0.1;
+  document.getElementById("saving").innerText = saving.toFixed(2);
+
+  saveHistory(total, bill);
+  drawChart(appliances);
+}
+
+function saveHistory(units, bill) {
+  let data = JSON.parse(localStorage.getItem("history") || "[]");
+  data.push({
+    date: new Date().toLocaleDateString(),
+    units: units.toFixed(2),
+    bill: bill.toFixed(2)
+  });
+  localStorage.setItem("history", JSON.stringify(data));
+  renderHistory();
+}
+
+function renderHistory() {
+  const data = JSON.parse(localStorage.getItem("history") || "[]");
+  const tbody = document.getElementById("history");
+  tbody.innerHTML = "";
+  data.forEach(row => {
+    tbody.innerHTML += `
+      <tr>
+        <td>${row.date}</td>
+        <td>${row.units}</td>
+        <td>${row.bill}</td>
+      </tr>`;
+  });
+}
+
+function drawChart(rows) {
+  const data = new google.visualization.DataTable();
+  data.addColumn("string", "Appliance");
+  data.addColumn("number", "Units");
+
+  rows.forEach(r => data.addRow(r));
+
+  const options = {
+    title: "Appliance-wise Energy Consumption",
+    pieHole: 0.4
+  };
+
+  const chart = new google.visualization.PieChart(
+    document.getElementById("chart")
+  );
+  chart.draw(data, options);
+}
+
+renderHistory();
+</script>
+
+</body>
+
+
+
+</html>
+
+
+
+</html>
